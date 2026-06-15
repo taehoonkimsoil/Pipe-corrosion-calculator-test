@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>배관 부식 관리 계산기</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --panel-2: #1e232d;
+      --border: #2c3442;
+      --text: #e8edf5;
+      --muted: #a4afbf;
+      --accent: #63a4ff;
+      --accent-2: #3b82f6;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+      --input-bg: #0f141c;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", Arial, sans-serif;
+      background:
+        radial-gradient(circle at top right, rgba(59,130,246,0.12), transparent 28%),
+        radial-gradient(circle at bottom left, rgba(34,197,94,0.07), transparent 24%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 28px 18px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .app {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      padding: 26px 28px 18px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(99,164,255,0.08), rgba(99,164,255,0.02));
+    }
+
+    .title {
+      margin: 0 0 8px;
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 0.98rem;
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 22px;
+      padding: 24px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .card p.helper {
+      margin: -2px 0 18px;
+      color: var(--muted);
+      font-size: 0.93rem;
+      line-height: 1.5;
+    }
+
+    .grid-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px 18px;
+      align-items: start;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field label {
+      font-size: 0.95rem;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.04s ease;
+      font-size: 0.98rem;
+    }
+
+    .field input::placeholder {
+      color: #738198;
+    }
+
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99,164,255,0.15);
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.97rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.05s ease, opacity 0.2s ease, filter 0.2s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, var(--accent), var(--accent-2));
+      color: white;
+    }
+
+    .btn-secondary {
+      background: #262d3a;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn:hover {
+      filter: brightness(1.05);
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      border: 1px solid transparent;
+      min-height: 38px;
+    }
+
+    .badge-good {
+      color: #dcfce7;
+      background: rgba(34,197,94,0.18);
+      border-color: rgba(34,197,94,0.35);
+    }
+
+    .badge-warn {
+      color: #ffedd5;
+      background: rgba(245,158,11,0.18);
+      border-color: rgba(245,158,11,0.35);
+    }
+
+    .badge-danger {
+      color: #fee2e2;
+      background: rgba(239,68,68,0.18);
+      border-color: rgba(239,68,68,0.35);
+    }
+
+    .result-wrap {
+      display: grid;
+      gap: 14px;
+      margin-top: 6px;
+    }
+
+    .result-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .result-label {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .result-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      word-break: keep-all;
+    }
+
+    .message {
+      margin-top: 14px;
+      padding: 13px 15px;
+      border-radius: 14px;
+      border: 1px solid rgba(56,189,248,0.28);
+      background: rgba(56,189,248,0.10);
+      color: #d8f3ff;
+      line-height: 1.55;
+      font-size: 0.95rem;
+      display: none;
+    }
+
+    .message.warning {
+      border-color: rgba(245,158,11,0.35);
+      background: rgba(245,158,11,0.12);
+      color: #ffefc8;
+    }
+
+    .message.error {
+      border-color: rgba(239,68,68,0.35);
+      background: rgba(239,68,68,0.12);
+      color: #ffd6d6;
+    }
+
+    .rule-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 0.93rem;
+    }
+
+    .footnote {
+      margin-top: 16px;
+      font-size: 0.87rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 900px) {
+      .content {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .grid-cols {
+        grid-template-columns: 1fr;
+      }
+
+      .header {
+        padding: 22px 20px 16px;
+      }
+
+      .content {
+        padding: 18px;
+      }
+
+      .card {
+        padding: 18px;
+      }
+
+      .title {
+        font-size: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="app">
+      <div class="header">
+        <h1 class="title">배관 부식 관리 계산기</h1>
+        <p class="subtitle">
+          UT 측정 결과를 기반으로 <strong>부식속도</strong>, <strong>잔여수명</strong>, <strong>차기 검사 권장일</strong>을 계산합니다.
+          입력값이 비어 있거나 숫자가 아니면 안내 문구를 표시하며, 부식 진행이 없으면 별도 경고를 제공합니다.
+        </p>
+      </div>
+
+      <div class="content">
+        <!-- 입력 영역 -->
+        <section class="card">
+          <h2>측정 정보 입력</h2>
+          <p class="helper">
+            날짜와 두께(mm)를 입력한 뒤 <strong>계산하기</strong>를 눌러 주세요.
+          </p>
+
+          <div class="grid-cols">
+            <div class="field">
+              <label for="prevDate">이전 측정일</label>
+              <input type="date" id="prevDate" />
+            </div>
+
+            <div class="field">
+              <label for="recentDate">최근 측정일</label>
+              <input type="date" id="recentDate" />
+            </div>
+
+            <div class="field">
+              <label for="prevThickness">이전 두께 (mm)</label>
+              <input type="number" id="prevThickness" step="any" inputmode="decimal" placeholder="예: 12.5" />
+            </div>
+
+            <div class="field">
+              <label for="recentThickness">최근 두께 (mm)</label>
+              <input type="number" id="recentThickness" step="any" inputmode="decimal" placeholder="예: 11.8" />
+            </div>
+
+            <div class="field full">
+              <label for="minThickness">최소요구두께 (mm)</label>
+              <input type="number" id="minThickness" step="any" inputmode="decimal" placeholder="예: 9.5" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-primary" id="calcBtn">계산하기</button>
+            <button class="btn btn-secondary" id="resetBtn" type="button">초기화</button>
+          </div>
+
+          <div id="inputMessage" class="message"></div>
+        </section>
+
+        <!-- 결과 영역 -->
+        <section class="card">
+          <h2>계산 결과</h2>
+          <p class="helper">
+            결과는 입력값 검증 후 표시됩니다. 잔여수명에 따라 상태 배지가 자동으로 변합니다.
+          </p>
+
+          <div class="result-wrap">
+            <div class="result-item">
+              <div class="result-label">판정</div>
+              <div id="badgeArea">
+                <span class="status badge-good">입력 대기</span>
+              </div>
+            </div>
+
+            <div class="result-item">
+              <div class="result-label">부식속도</div>
+              <div id="corrosionRate" class="result-value">-</div>
+              <div class="muted">단위: mm/yr (소수 셋째 자리)</div>
+            </div>
+
+            <div class="result-item">
+              <div class="result-label">잔여수명</div>
+              <div id="remainingLife" class="result-value">-</div>
+              <div class="muted">단위: yr (소수 첫째 자리)</div>
+            </div>
+
+            <div class="result-item">
+              <div class="result-label">차기 검사 권장일</div>
+              <div id="nextDate" class="result-value">-</div>
+            </div>
+          </div>
+
+          <div id="resultMessage" class="message"></div>
+
+          <div class="footnote">
+            <ul class="rule-list">
+              <li>부식속도 = (이전 두께 − 최근 두께) ÷ 두 측정일 사이 기간(년)</li>
+              <li>잔여수명 = (최근 두께 − 최소요구두께) ÷ 부식속도</li>
+              <li>차기 검사 권장일 = 최근 측정일 + (잔여수명의 1/2, 단 최대 10년)</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const prevDateEl = document.getElementById('prevDate');
+    const prevThicknessEl = document.getElementById('prevThickness');
+    const recentDateEl = document.getElementById('recentDate');
+    const recentThicknessEl = document.getElementById('recentThickness');
+    const minThicknessEl = document.getElementById('minThickness');
+
+    const corrosionRateEl = document.getElementById('corrosionRate');
+    const remainingLifeEl = document.getElementById('remainingLife');
+    const nextDateEl = document.getElementById('nextDate');
+    const badgeAreaEl = document.getElementById('badgeArea');
+
+    const inputMessageEl = document.getElementById('inputMessage');
+    const resultMessageEl = document.getElementById('resultMessage');
+
+    const calcBtn = document.getElementById('calcBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    function showMessage(target, text, type = 'warning') {
+      target.textContent = text;
+      target.className = 'message ' + type;
+      target.style.display = 'block';
+    }
+
+    function hideMessage(target) {
+      target.textContent = '';
+      target.style.display = 'none';
+      target.className = 'message';
+    }
+
+    function formatDateKR(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function yearsBetween(date1, date2) {
+      const ms = date2.getTime() - date1.getTime();
+      return ms / (1000 * 60 * 60 * 24 * 365.25);
+    }
+
+    function addYears(date, years) {
+      const days = years * 365.25;
+      const result = new Date(date.getTime());
+      result.setDate(result.getDate() + Math.round(days));
+      return result;
+    }
+
+    function setBadge(text, type) {
+      let cls = 'badge-good';
+      if (type === 'danger') cls = 'badge-danger';
+      else if (type === 'warn') cls = 'badge-warn';
+
+      badgeAreaEl.innerHTML = `<span class="status ${cls}">${text}</span>`;
+    }
+
+    function clearResults() {
+      corrosionRateEl.textContent = '-';
+      remainingLifeEl.textContent = '-';
+      nextDateEl.textContent = '-';
+      setBadge('입력 대기', 'good');
+      hideMessage(resultMessageEl);
+    }
+
+    function parseNumber(value) {
+      return Number(value);
+    }
+
+    function isValidNumber(value) {
+      return value !== '' && !Number.isNaN(parseNumber(value)) && Number.isFinite(parseNumber(value));
+    }
+
+    function validateInputs() {
+      hideMessage(inputMessageEl);
+
+      const prevDate = prevDateEl.value;
+      const recentDate = recentDateEl.value;
+      const prevThickness = prevThicknessEl.value.trim();
+      const recentThickness = recentThicknessEl.value.trim();
+      const minThickness = minThicknessEl.value.trim();
+
+      if (!prevDate || !recentDate || prevThickness === '' || recentThickness === '' || minThickness === '') {
+        showMessage(
+          inputMessageEl,
+          '입력값이 비어 있습니다. 이전/최근 측정일과 두께, 최소요구두께를 모두 입력해 주세요.',
+          'warning'
+        );
+        return false;
+      }
+
+      if (!isValidNumber(prevThickness) || !isValidNumber(recentThickness) || !isValidNumber(minThickness)) {
+        showMessage(
+          inputMessageEl,
+          '두께 입력값은 숫자여야 합니다. 소수 입력도 가능합니다. 예: 12.5',
+          'error'
+        );
+        return false;
+      }
+
+      const d1 = new Date(prevDate);
+      const d2 = new Date(recentDate);
+
+      if (Number.isNaN(d1.getTime()) || Number.isNaN(d2.getTime())) {
+        showMessage(
+          inputMessageEl,
+          '측정일 형식을 확인해 주세요. 유효한 날짜를 입력해야 합니다.',
+          'error'
+        );
+        return false;
+      }
+
+      if (d2 <= d1) {
+        showMessage(
+          inputMessageEl,
+          '최근 측정일은 이전 측정일보다 이후 날짜여야 합니다.',
+          'warning'
+        );
+        return false;
+      }
+
+      return true;
+    }
+
+    function calculate() {
+      clearResults();
+
+      if (!validateInputs()) return;
+
+      const prevDate = new Date(prevDateEl.value);
+      const recentDate = new Date(recentDateEl.value);
+      const prevThickness = parseNumber(prevThicknessEl.value.trim());
+      const recentThickness = parseNumber(recentThicknessEl.value.trim());
+      const minThickness = parseNumber(minThicknessEl.value.trim());
+
+      const periodYears = yearsBetween(prevDate, recentDate);
+
+      if (periodYears <= 0) {
+        showMessage(
+          resultMessageEl,
+          '측정일 간 기간을 계산할 수 없습니다. 날짜를 다시 확인해 주세요.',
+          'error'
+        );
+        setBadge('입력 확인 필요', 'warn');
+        return;
+      }
+
+      const corrosionRate = (prevThickness - recentThickness) / periodYears;
+
+      if (corrosionRate <= 0) {
+        corrosionRateEl.textContent = '-';
+        remainingLifeEl.textContent = '-';
+        nextDateEl.textContent = '-';
+        setBadge('측정값 확인 필요', 'warn');
+        showMessage(
+          resultMessageEl,
+          '부식 진행 없음 — 측정값 확인 필요',
+          'warning'
+        );
+        return;
+      }
+
+      const remainingLife = (recentThickness - minThickness) / corrosionRate;
+
+      const corrosionRateText = corrosionRate.toFixed(3) + ' mm/yr';
+      corrosionRateEl.textContent = corrosionRateText;
+
+      if (!Number.isFinite(remainingLife)) {
+        remainingLifeEl.textContent = '-';
+        nextDateEl.textContent = '-';
+        setBadge('계산 불가', 'warn');
+        showMessage(
+          resultMessageEl,
+          '잔여수명을 계산할 수 없습니다. 입력값을 다시 확인해 주세요.',
+          'error'
+        );
+        return;
+      }
+
+      remainingLifeEl.textContent = remainingLife.toFixed(1) + ' yr';
+
+      // 판정 배지
+      if (remainingLife < 2) {
+        setBadge('즉시 검토', 'danger');
+      } else if (remainingLife < 5) {
+        setBadge('주의', 'warn');
+      } else {
+        setBadge('양호', 'good');
+      }
+
+      // 권장일 계산:
+      // 잔여수명 절반을 적용하되 최대 10년
+      // 잔여수명이 0 이하이면 즉시 검토 대상으로 최근 측정일 기준 표시
+      if (remainingLife <= 0) {
+        nextDateEl.textContent = formatDateKR(recentDate);
+        showMessage(
+          resultMessageEl,
+          '최근 두께가 최소요구두께 이하입니다. 즉시 검토가 필요합니다.',
+          'error'
+        );
+        return;
+      }
+
+      const recommendedIntervalYears = Math.min(remainingLife / 2, 10);
+      const nextRecommendedDate = addYears(recentDate, recommendedIntervalYears);
+      nextDateEl.textContent = formatDateKR(nextRecommendedDate);
+
+      hideMessage(resultMessageEl);
+    }
+
+    function resetForm() {
+      prevDateEl.value = '';
+      prevThicknessEl.value = '';
+      recentDateEl.value = '';
+      recentThicknessEl.value = '';
+      minThicknessEl.value = '';
+      hideMessage(inputMessageEl);
+      clearResults();
+    }
+
+    calcBtn.addEventListener('click', calculate);
+    resetBtn.addEventListener('click', resetForm);
+
+    [prevDateEl, prevThicknessEl, recentDateEl, recentThicknessEl, minThicknessEl].forEach(el => {
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') calculate();
+      });
+    });
+
+    clearResults();
+  </script>
+</body>
+</html>
